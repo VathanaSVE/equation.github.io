@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linear Equation Competition Sessions</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b2236;
+    --muted:#9fb3c8;
+    --accent:#7dd3fc;
+    --accent-2:#60a5fa;
+    --success:#16a34a;
+    --danger:#ef4444;
+  }
+
+  body {
+    margin:0;
+    font-family: Inter, sans-serif;
+    background: linear-gradient(180deg,var(--bg) 0%, #071022 100%);
+    color: #e6f0f6;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:32px 16px;
+  }
+
+  .container{
+    width:100%;
+    max-width:900px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:16px;
+    padding:28px;
+  }
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:10px 18px;border-radius:10px;border:0;cursor:pointer;font-weight:600;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#04263b;
+  }
+
+  #exercises{display:grid;gap:12px;margin-top:10px}
+  .exercise{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px;border-radius:12px;background:var(--card);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>📐 Linear Equation Competition Sessions</h1>
+  </header>
+
+  <div id="instructions">
+      <h2>Instructions</h2>
+      <p>
+          1. Each session has a random number of exercises (1–10).<br>
+          2. You have 1 minute per exercise.<br>
+          3. Equations can include addition, subtraction, and multiplication.<br>
+          4. All numbers and solutions are positive.<br>
+          5. After the session ends, answers are checked and score is displayed.<br>
+          6. Click "Start Session" when ready.
+      </p>
+  </div>
+
+  <div style="text-align:center">
+    <div id="timer">00:00</div>
+    <div style="margin-top:12px">
+      <button id="startBtn" class="btn" onclick="startSession()">Start Session</button>
+    </div>
+  </div>
+
+  <div id="exercises"></div>
+
+  <div style="text-align:center; margin-top:20px;">
+    <button id="submitBtn" class="btn" style="display:none;" onclick="submitAnswers()">Submit Answers</button>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+let timerInterval = null;
+let score = 0;
+let totalSeconds = 0;
+let exerciseCount = 0;
+
+function startSession() {
+    document.getElementById("instructions").style.display = "none";
+    document.getElementById("startBtn").style.display = "none";
+    document.getElementById("result").textContent = "";
+    document.getElementById("exercises").innerHTML = "";
+
+    score = 0;
+    exerciseCount = Math.floor(Math.random()*10)+1;
+    totalSeconds = exerciseCount * 60;
+
+    for (let i = 1; i <= exerciseCount; i++) {
+        const {equationText, solution} = generateEquation();
+        const div = document.createElement("div");
+        div.className = "exercise";
+        div.innerHTML = `Exercise ${i}: ${equationText} <input type="text" id="ans${i}" data-answer="${solution}">`;
+        document.getElementById("exercises").appendChild(div);
+    }
+
+    document.getElementById("submitBtn").style.display = "inline-flex";
+    startTimer();
+}
+
+function startTimer() {
+    updateTimerDisplay(totalSeconds);
+    timerInterval = setInterval(() => {
+        totalSeconds--;
+        updateTimerDisplay(totalSeconds);
+        if (totalSeconds <= 0) {
+            clearInterval(timerInterval);
+            endSession();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    document.getElementById("timer").textContent = `${minutes.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+}
+
+function generateEquation() {
+    const ops = ['+', '-', '*'];
+    const op = ops[Math.floor(Math.random()*ops.length)];
+
+    let a, b, x, c, equationText;
+
+    if (op === '+') {
+        a = Math.floor(Math.random()*9)+1;
+        x = Math.floor(Math.random()*20)+1;
+        b = Math.floor(Math.random()*10);
+        c = a*x + b;
+        equationText = `${a}x + ${b} = ${c}`;
+    } else if (op === '-') {
+        a = Math.floor(Math.random()*9)+1;
+        x = Math.floor(Math.random()*20)+1;
+        b = Math.floor(Math.random()*x);
+        c = a*x - b;
+        equationText = `${a}x - ${b} = ${c}`;
+    } else if (op === '*') {
+        x = Math.floor(Math.random()*10)+1;
+        a = Math.floor(Math.random()*9)+1;
+        c = a * x;
+        equationText = `${a}x = ${c}`;
+    }
+
+    return {equationText, solution: x};
+}
+
+function submitAnswers() {
+    clearInterval(timerInterval);
+    endSession();
+}
+
+function endSession() {
+    for (let i = 1; i <= exerciseCount; i++) {
+        const input = document.getElementById("ans"+i);
+        const userAns = parseFloat(input.value);
+        const correct = parseFloat(input.dataset.answer);
+        if (userAns === correct) {
+            score++;
+            input.style.backgroundColor = "#c8e6c9";
+        } else {
+            input.style.backgroundColor = "#ffcdd2";
+        }
+        input.disabled = true;
+    }
+
+    document.getElementById("submitBtn").style.display = "none";
+    document.getElementById("result").textContent = `Session Score: ${score}/${exerciseCount}`;
+
+    const nextBtn = document.createElement("button");
+    nextBtn.textContent = "Start Next Session";
+    nextBtn.className = "btn";
+    nextBtn.onclick = () => {
+        nextBtn.remove();
+        startSession();
+    };
+    document.body.appendChild(nextBtn);
+}
+</script>
+
+</body>
+</html>
